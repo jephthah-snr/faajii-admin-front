@@ -15,6 +15,7 @@ import {
   Tooltip,
   Modal,
   Stack,
+  Switch,
   Select,
   TextInput,
   Textarea,
@@ -49,6 +50,18 @@ interface PaymentTrackingModalProps {
   onPaymentConfirmed?: () => void;
 }
 
+const getWebhookPayloadText = (payload: unknown, pretty: boolean): string => {
+  let value = payload;
+  if (typeof value === "string") {
+    try {
+      value = JSON.parse(value);
+    } catch {
+      return value as string; // not JSON, show as-is
+    }
+  }
+  return pretty ? JSON.stringify(value, null, 2) : JSON.stringify(value);
+};
+
 const PaymentTrackingModal = ({
   opened,
   close,
@@ -65,6 +78,7 @@ const PaymentTrackingModal = ({
   const [refundCountry, setRefundCountry] = useState<string | null>(null);
   const [refundReason, setRefundReason] = useState("");
   const [refundConfirmation, setRefundConfirmation] = useState("");
+  const [formatPayload, setFormatPayload] = useState(false);
 
   const confirmMutation = useMutation({
     mutationFn: async () => {
@@ -1011,9 +1025,17 @@ const PaymentTrackingModal = ({
         {/* Webhook Payload (collapsible or truncated) */}
         {payment.webhookPayload && (
           <Box mt={20}>
-            <Text fw={600} fz={16} mb={12}>
-              Webhook Payload
-            </Text>
+            <Flex justify="space-between" align="center" mb={12}>
+              <Text fw={600} fz={16}>
+                Webhook Payload
+              </Text>
+              <Switch
+                size="sm"
+                label="Format JSON"
+                checked={formatPayload}
+                onChange={(e) => setFormatPayload(e.currentTarget.checked)}
+              />
+            </Flex>
             <Box
               bg="var(--fj-surface)"
               p={12}
@@ -1025,12 +1047,11 @@ const PaymentTrackingModal = ({
                   color: "#ccc",
                   fontSize: 11,
                   margin: 0,
-                  whiteSpace: "pre-wrap",
+                  whiteSpace: formatPayload ? "pre" : "pre-wrap",
+                  wordBreak: formatPayload ? "normal" : "break-all",
                 }}
               >
-                {typeof payment.webhookPayload === "string"
-                  ? payment.webhookPayload
-                  : JSON.stringify(payment.webhookPayload, null, 2)}
+                {getWebhookPayloadText(payment.webhookPayload, formatPayload)}
               </pre>
             </Box>
           </Box>
